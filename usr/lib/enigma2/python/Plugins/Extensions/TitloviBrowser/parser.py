@@ -871,6 +871,7 @@ def parse_movie_details(url, html_content=None):
         traceback.print_exc()
         return None
 
+
 def download_poster(poster_url, movie_id):
     """Preuzima poster i vraća putanju"""
     if not poster_url or not poster_url.startswith('http'):
@@ -891,35 +892,48 @@ def download_poster(poster_url, movie_id):
 
         poster_path = os.path.join(CACHE_DIR, filename)
 
-        # Proveri da li je već preuzeto (sa proverom veličine)
+        # Proveri da li je već preuzeto (sa proverom da li je JPEG)
         if os.path.exists(poster_path):
             file_size = os.path.getsize(poster_path)
-            if file_size > 1024:  # Ako je veći od 1KB
-                print(f"DEBUG: Poster već postoji ({file_size} bajtova): {poster_path}")
-                return poster_path
+            if file_size > 1024:
+                # Proveri da li je fajl zaista JPEG
+                try:
+                    with open(poster_path, 'rb') as f:
+                        header = f.read(4)
+                    if header[:2] != b'\xff\xd8':  # Nije JPEG
+                        print(f"DEBUG: Poster postoji ali nije JPEG (header: {header.hex()}), ponovo preuzimam")
+                        os.remove(poster_path)
+                    else:
+                        print(f"DEBUG: Poster već postoji ({file_size} bajtova): {poster_path}")
+                        return poster_path
+                except:
+                    pass
             else:
                 print(f"DEBUG: Poster postoji ali je mali ({file_size} bajtova), ponovo preuzimam")
                 os.remove(poster_path)
 
         print(f"DEBUG: Preuzimam poster sa: {poster_url}")
 
-        # Preuzmi sliku
+        # Preuzmi sliku - FORSIRAJ JPEG
         req = urllib.request.Request(
             poster_url,
             headers={
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                "Accept": "image/webp,image/apng,image/*,*/*;q=0.8",
+                "Accept": "image/jpeg,image/png,image/*;q=0.8",  # Forsiraj JPEG/PNG
                 "Referer": "https://rs.titlovi.com/"
             }
         )
 
         with urllib.request.urlopen(req, timeout=15) as response:
             if response.status == 200:
-                # Pročitaj podatke
                 data = response.read()
 
-                # Proveri da li je validna slika
                 if len(data) > 1024:
+                    # Proveri JPEG header (0xFF 0xD8)
+                    if data[:2] != b'\xff\xd8':
+                        print(f"DEBUG: Preuzeti fajl nije JPEG (header: {data[:4].hex()}), preskačem")
+                        return None
+
                     with open(poster_path, 'wb') as f:
                         f.write(data)
 
@@ -937,6 +951,7 @@ def download_poster(poster_url, movie_id):
         import traceback
         traceback.print_exc()
         return None
+
 
 def search_movies(query):
     """Pretražuje filmove po upitu - POBOLJŠANA VERZIJA"""

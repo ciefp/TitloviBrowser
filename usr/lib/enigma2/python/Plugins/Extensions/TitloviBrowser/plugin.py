@@ -85,7 +85,7 @@ from time import sleep
 import shutil 
 
 PLUGIN_NAME = "Titlovi Browser"
-PLUGIN_VERSION = "1.0"
+PLUGIN_VERSION = "1.1"
 PLUGIN_PATH = os.path.dirname(__file__)
 PLUGIN_DIR = os.path.dirname(__file__) if '__file__' in globals() else "/usr/lib/enigma2/python/Plugins/Extensions/TitloviBrowser"
 BACKGROUND = os.path.join(PLUGIN_DIR, "titlovi.png")
